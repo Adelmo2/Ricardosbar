@@ -63,7 +63,17 @@ function alteracaoVazia(): AtualizacaoVenda {
           <button type="submit" [disabled]="carregando()">Pesquisar</button>
           <button type="button" class="secundario" (click)="limparFiltro()"
                   [disabled]="!filtroNome && !filtroProduto">Limpar</button>
+          <button type="button" class="secundario" (click)="baixarPdf()" [disabled]="!vendas().length || carregando() || gerandoPdf()">
+            Baixar PDF
+          </button>
         </form>
+        @if (podeCompartilhar) {
+          <div class="linha">
+            <button type="button" (click)="compartilharPdf()" [disabled]="!vendas().length || carregando() || gerandoPdf()">
+              Compartilhar PDF
+            </button>
+          </div>
+        }
         <ng-container *ngTemplateOutlet="tabela" />
       }
 
@@ -365,6 +375,8 @@ export class VendasComponent {
     effect(() => {
       const a = this.acao();
       untracked(() => this.iniciar(a));
+      // na tela "listar todas", já deixa o gerador de PDF carregado para o compartilhamento abrir na hora
+      if (a === 'listar') untracked(() => this.prepararPdf());
     });
   }
 
@@ -525,6 +537,93 @@ export class VendasComponent {
     this.executar(this.vendaApi.alterar(this.alteracao), (r) => {
       this.sucesso.set(`Venda ${r.id} alterada. Novo total: ${r.total.toFixed(2)}`);
     });
+  }
+
+  /** O navegador sabe compartilhar arquivos (celular: abre a tela de compartilhar, com o WhatsApp)? */
+  readonly podeCompartilhar = (() => {
+    try {
+      const teste = new File([''], 'teste.pdf', { type: 'application/pdf' });
+      return typeof navigator !== 'undefined' && !!navigator.canShare?.({ files: [teste] });
+    } catch {
+      return false;
+    }
+  })();
+  gerandoPdf = signal(false);
+  private logoPdf: Promise<string | null> | null = null;
+  private moduloPdf: Promise<typeof import('./vendas-pdf')> | null = null;
+
+  /** Carrega o gerador de PDF e o logotipo antes do clique (o compartilhamento exige resposta rápida ao toque) */
+  private prepararPdf(): void {
+    this.moduloPdf ??= import('./vendas-pdf');
+    this.logoPdf ??= fetch('logotipo_ricardosbar.jpg')
+      .then((r) => (r.ok ? r.blob() : Promise.reject()))
+      .then((b) => new Promise<string>((ok, falha) => {
+        const leitor = new FileReader();
+        leitor.onload = () => ok(String(leitor.result));
+        leitor.onerror = falha;
+        leitor.readAsDataURL(b);
+      }))
+      .catch(() => null);
+  }
+
+  /** PDF com as linhas na ordem exibida na tela */
+  private async montarPdf(): Promise<File> {
+    this.prepararPdf();
+    const [{ gerarPdfVendas }, logo] = await Promise.all([this.moduloPdf!, this.logoPdf!]);
+    const blob = gerarPdfVendas(this.vendasOrdenadas(), {
+      cliente: this.filtroNome, produto: this.filtroProduto,
+      dataInicio: this.filtroDataInicio, dataFim: this.filtroDataFim,
+    }, logo);
+    const agora = new Date();
+    const p = (n: number) => String(n).padStart(2, '0');
+    const nome = `vendas_${dataInput(agora)}_${p(agora.getHours())}${p(agora.getMinutes())}.pdf`;
+    return new File([blob], nome, { type: 'application/pdf' });
+  }
+
+  private salvarArquivo(arquivo: File): void {
+    const url = URL.createObjectURL(arquivo);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = arquivo.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+
+  async baixarPdf(): Promise<void> {
+    this.limparMensagens();
+    this.gerandoPdf.set(true);
+    try {
+      this.salvarArquivo(await this.montarPdf());
+    } catch {
+      this.erro.set('Não foi possível gerar o PDF.');
+    } finally {
+      this.gerandoPdf.set(false);
+    }
+  }
+
+  /** Abre a tela de compartilhar do aparelho (WhatsApp, e-mail etc.) com o PDF anexado */
+  async compartilharPdf(): Promise<void> {
+    this.limparMensagens();
+    this.gerandoPdf.set(true);
+    let arquivo: File | null = null;
+    try {
+      arquivo = await this.montarPdf();
+      await navigator.share({ files: [arquivo], title: "Vendas — Ricardo's Bar" });
+    } catch (e) {
+      const nome = (e as DOMException)?.name;
+      if (nome === 'AbortError') return; // a pessoa fechou a tela de compartilhar
+      if (arquivo) {
+        // navegador recusou o compartilhamento: baixa o arquivo para enviar manualmente
+        this.salvarArquivo(arquivo);
+        this.sucesso.set('Não foi possível abrir o compartilhamento; o PDF foi baixado.');
+      } else {
+        this.erro.set('Não foi possível gerar o PDF.');
+      }
+    } finally {
+      this.gerandoPdf.set(false);
+    }
   }
 
   /** Coluna "Devolver Casco": habilitada só para produto casco (descrição contém "CASCO") ainda não devolvido */
