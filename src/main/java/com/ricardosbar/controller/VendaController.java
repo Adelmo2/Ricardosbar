@@ -1,11 +1,10 @@
 package com.ricardosbar.controller;
 
+import com.ricardosbar.dto.DadosAtualizacaoVendaDto;
+import com.ricardosbar.dto.DadosCadastroVendaDto;
 import com.ricardosbar.repository.ClienteRepository;
 import com.ricardosbar.service.CadastroDeVendasService;
-import com.ricardosbar.dto.DadosCadastroVendaDto;
-import com.ricardosbar.dto.DadosAtualizacaoVendaDto;
 import com.ricardosbar.service.DadosDetalhamentoVendasService;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
 import jakarta.validation.ValidationException;
@@ -79,4 +78,12 @@ public class VendaController {
         return ResponseEntity.ok(dadosDetalhamentoVendasService.listaVendaDoProduto(id)
         );
     }
+
+    @DeleteMapping("/devolvercasco/{id}")
+    @Transactional
+    public ResponseEntity devolverCasco(@PathVariable Long id) {
+        cadastroDeVendasServie.devolverCasco(id);
+        return ResponseEntity.noContent().build();
+    }
+
 }

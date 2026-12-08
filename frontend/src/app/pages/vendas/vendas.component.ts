@@ -16,7 +16,7 @@ const TITULOS: Record<string, string> = {
 };
 
 type CampoTexto = 'nome_cliente' | 'descricao_produto';
-type CampoNumero = 'id' | 'quantidade' | 'valor' | 'total' | 'saldo_pagar_cliente';
+type CampoNumero = 'id' | 'quantidade' | 'valor' | 'total' | 'saldo_pagar_cliente' | 'devol_casco';
 type CampoOrdenacao = CampoTexto | CampoNumero | 'data_pagamento';
 
 function vendaVazia(): CadastroVenda {
@@ -194,6 +194,9 @@ function alteracaoVazia(): AtualizacaoVenda {
                 <th>Data</th><th>Cupom</th><th>Pago</th><th class="num">Saldo do Cliente</th>
               }
               <th>Alterar</th><th>Excluir</th>
+              @if (acao() === 'listar') {
+                <ng-container *ngTemplateOutlet="thOrdenavel; context: { campo: 'devol_casco', rotulo: 'Devolver Casco', classe: '' }" />
+              }
             </tr>
           </thead>
           <tbody>
@@ -228,6 +231,7 @@ function alteracaoVazia(): AtualizacaoVenda {
                     <button class="secundario pequeno" (click)="editandoId.set(null)">Cancelar</button>
                   </td>
                   <td></td>
+                  @if (acao() === 'listar') { <td></td> }
                 </tr>
               } @else {
                 <tr [class.negativa]="acao() === 'listar' && (v.total ?? 0) < 0">
@@ -245,16 +249,22 @@ function alteracaoVazia(): AtualizacaoVenda {
                   <td class="num">{{ v.saldo_pagar_cliente ?? 0 | number: '1.2-2' }}</td>
                   <td><button class="secundario pequeno" (click)="editar(v)">Alterar</button></td>
                   <td><button class="perigo pequeno" (click)="excluir(v.id)">Excluir</button></td>
+                  @if (acao() === 'listar') {
+                    <td>
+                      <button class="secundario pequeno" (click)="devolverCasco(v)" [disabled]="!podeDevolverCasco(v)"
+                              [title]="(v.devol_casco ?? 0) === 1 ? 'Casco já devolvido' : ''">Devolver</button>
+                    </td>
+                  }
                 </tr>
               }
             } @empty {
-              <tr><td colspan="12">Nenhuma venda encontrada.</td></tr>
+              <tr><td [attr.colspan]="acao() === 'listar' ? 11 : 12">Nenhuma venda encontrada.</td></tr>
             }
             }
           </tbody>
           @if (vendas().length && !carregando()) {
             <tfoot>
-              <tr><th colspan="5">Total geral</th><th class="num">{{ totalGeral() | number: '1.2-2' }}</th><th [attr.colspan]="acao() === 'listar' ? 4 : 6"></th></tr>
+              <tr><th colspan="5">Total geral</th><th class="num">{{ totalGeral() | number: '1.2-2' }}</th><th [attr.colspan]="acao() === 'listar' ? 5 : 6"></th></tr>
             </tfoot>
           }
         </table>
@@ -311,7 +321,7 @@ export class VendasComponent {
   /** true enquanto uma pesquisa está em andamento: a tabela mostra o "Aguarde" em skeleton */
   carregando = signal(false);
   readonly linhasSkeleton = [1, 2, 3, 4, 5, 6];
-  colunasSkeleton = computed(() => Array.from({ length: this.acao() === 'listar' ? 10 : 12 }));
+  colunasSkeleton = computed(() => Array.from({ length: this.acao() === 'listar' ? 11 : 12 }));
   /**
    * Ordenação da tela "listar todas" (clique no cabeçalho alterna crescente/decrescente).
    * null = ordem em que a API devolveu; as outras telas não ordenam.
@@ -514,6 +524,20 @@ export class VendasComponent {
     if (this.alteracao.quantidade != null && !this.quantidadeValida(this.alteracao.quantidade)) return;
     this.executar(this.vendaApi.alterar(this.alteracao), (r) => {
       this.sucesso.set(`Venda ${r.id} alterada. Novo total: ${r.total.toFixed(2)}`);
+    });
+  }
+
+  /** Coluna "Devolver Casco": habilitada só para produto casco (descrição contém "CASCO") ainda não devolvido */
+  podeDevolverCasco(v: Venda): boolean {
+    return (v.devol_casco ?? 0) === 0 && !!v.descricao_produto?.toUpperCase().includes('CASCO');
+  }
+
+  devolverCasco(v: Venda): void {
+    if (!this.podeDevolverCasco(v)) return;
+    if (!confirm(`Confirmar a devolução do casco da venda ${v.id}?`)) return;
+    this.executar(this.vendaApi.devolverCasco(v.id), () => {
+      this.recarregar();
+      this.sucesso.set(`Casco da venda ${v.id} devolvido.`);
     });
   }
 

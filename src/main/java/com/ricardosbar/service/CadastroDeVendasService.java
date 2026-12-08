@@ -126,4 +126,16 @@ public class CadastroDeVendasService {
         cliente.atualizaSaldoDeExclusao(venda.getTotal());
         vendaRepository.deleteById(id);
     }
+
+    public void devolverCasco(Long id) {
+        var venda = vendaRepository.getReferenceById(id);
+        var produto = produtoRepository.getReferenceById(venda.getProduto().getId());
+        if (!vendaRepository.existsById(id)) {
+            throw new validacaoException("Id da venda informado não existe!");
+        }
+        if (produto.getCasco() == 0) {
+            throw new validacaoException("O produto desse item não é casco!");
+        }
+        venda.devolverCasco();
+    }
 }

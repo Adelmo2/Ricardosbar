@@ -16,7 +16,8 @@ public record DadosDetalhamentoVendaFullDto(
         Double total,
         Integer cupom,
         Integer pago,
-        Double saldo_pagar_cliente
+        Double saldo_pagar_cliente,
+        Integer devol_casco
 ) {
 
     public DadosDetalhamentoVendaFullDto(Venda venda) {
@@ -32,7 +33,8 @@ public record DadosDetalhamentoVendaFullDto(
             venda.getTotal(),
             venda.getCupom(),
             venda.getPago(),
-            venda.getCliente().getSaldo_pagar()
+            venda.getCliente().getSaldo_pagar(),
+            venda.getDevol_casco()
         );
     }
 }

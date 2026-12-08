@@ -36,6 +36,7 @@ public class Venda {
     private Double total;
     private Integer cupom;
     private Integer pago;
+    private Integer devol_casco = 0;
 
     public Venda(Cliente cliente, Produto produto, Double quantidade, Double valor, Integer cupom, Integer pago) {
         this.cliente = cliente;
@@ -46,12 +47,16 @@ public class Venda {
         if (produto.getId() == 1 && valor > 0) {
             this.valor = (valor * -1);
             this.total = (quantidade * (valor * -1));
+        } else if (produto.getCasco() == 1) {
+            this.valor = 0d;
+            this.total = 0d;
         } else {
             this.valor = valor;
             this.total = (quantidade * valor);
         }
         this.cupom = cupom;
         this.pago = pago;
+
     }
 
     public void atualizar(DadosAtualizacaoVendaDto dto) {
@@ -72,10 +77,9 @@ public class Venda {
             this.pago = dto.pago();
         }
         this.total = (this.quantidade * this.valor);
-//        if (this.produto.getId() == 1 && dto.valor() > 0) {
-//            this.total = (this.quantidade * (this.valor * -1));
-//        } else {
-//            this.total = (this.quantidade * this.valor);
-//        }
+    }
+
+    public void devolverCasco() {
+        this.devol_casco = 1;
     }
 }

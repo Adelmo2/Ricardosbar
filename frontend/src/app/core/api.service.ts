@@ -110,6 +110,10 @@ export class VendaService {
   excluir(id: number): Observable<void> {
     return this.http.delete<void>(`${this.url}/excluir/${id}`);
   }
+  /** Marca o casco da venda como devolvido (devol_casco = 1) */
+  devolverCasco(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.url}/devolvercasco/${id}`);
+  }
 }
 
 /** Converte os formatos de erro da API (texto, lista {campo, mensagem}, 404) em uma mensagem legível */

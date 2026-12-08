@@ -80,4 +80,6 @@ export interface Venda {
   cupom: number;
   pago: number;
   saldo_pagar_cliente: number | null;
+  /** 1 = casco já devolvido; 0/null = não devolvido */
+  devol_casco: number | null;
 }
