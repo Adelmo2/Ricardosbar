@@ -69,7 +69,7 @@ export function gerarPdfVendas(vendas: Venda[], filtros: FiltrosPdf, logo: strin
   autoTable(doc, {
     startY: 30,
     margin: { left: margem, right: margem },
-    head: [['ID', 'Cliente', 'Produto', 'Qtde', 'Valor', 'Total', 'Data', 'Saldo do Cliente', 'Casco']],
+    head: [['ID', 'Cliente', 'Produto', 'Qtde', 'Valor', 'Total', 'Data', 'Casco']],
     body: vendas.map((v) => [
       String(v.id),
       `${v.id_cliente} — ${v.nome_cliente ?? ''}`,
@@ -78,10 +78,9 @@ export function gerarPdfVendas(vendas: Venda[], filtros: FiltrosPdf, logo: strin
       num2.format(v.valor ?? 0),
       num2.format(v.total ?? 0),
       dataHora(v.data_pagamento),
-      num2.format(v.saldo_pagar_cliente ?? 0),
       casco(v),
     ]),
-    foot: [['', 'Total geral', '', '', '', num2.format(total), '', '', '']],
+    foot: [['', 'Total geral', '', '', '', num2.format(total), '', '']],
     showFoot: 'lastPage',
     styles: { fontSize: 8.5, cellPadding: 1.6 },
     headStyles: { fillColor: [33, 37, 41] },
@@ -93,8 +92,7 @@ export function gerarPdfVendas(vendas: Venda[], filtros: FiltrosPdf, logo: strin
       4: { halign: 'right', cellWidth: 22 },
       5: { halign: 'right', cellWidth: 24 },
       6: { cellWidth: 30 },
-      7: { halign: 'right', cellWidth: 28 },
-      8: { halign: 'center', cellWidth: 22 },
+      7: { halign: 'center', cellWidth: 22 },
     },
     didParseCell: (d) => {
       // total negativo (pagamento) em vermelho, como na tela
@@ -103,8 +101,8 @@ export function gerarPdfVendas(vendas: Venda[], filtros: FiltrosPdf, logo: strin
       }
       if (d.section !== 'body') {
         // títulos e rodapé seguem o alinhamento dos valores (números à direita, "Casco" centralizado)
-        if ([0, 3, 4, 5, 7].includes(d.column.index)) d.cell.styles.halign = 'right';
-        if (d.column.index === 8) d.cell.styles.halign = 'center';
+        if ([0, 3, 4, 5].includes(d.column.index)) d.cell.styles.halign = 'right';
+        if (d.column.index === 7) d.cell.styles.halign = 'center';
       }
     },
     didDrawPage: () => {
